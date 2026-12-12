@@ -11,6 +11,7 @@
     - **Branch**: feat/feat-NNN-<slug>          (none if not yet started)
     - **Verification**: playwright | manual | unit-test | integration-test | none
     - **Verified**: YYYY-MM-DD                 (only when Status: done)
+    - **Docs**: <docs touched> | ninguna       (required to move to done)
     - **Parent**: FEAT-XXX                     (optional, if this is a sub-feature)
     - **Supersedes**: FEAT-XXX                 (optional, if this replaces a done feature)
     - **Blocks**: FEAT-XXX, FEAT-YYY           (optional)
@@ -53,10 +54,14 @@ The `Branch:` field declares the git branch that carries this feature's commits.
 | From | To | Required |
 |---|---|---|
 | `backlog.md` | `in-progress.md` | User confirms work starts OR plan written |
-| `in-progress.md` | `done.md` | ALL subtasks `[x]` (or `[-]` with `→ FEAT-YYY` / `(descartada: <motivo>)`) AND `Verified:` date set — `scripts/move-card.sh` enforces it |
+| `in-progress.md` | `done.md` | ALL subtasks `[x]` (or `[-]` with `→ FEAT-YYY` / `(descartada: <motivo>)`) AND `Verified:` date set AND `Docs:` set, on a non-default branch merged by PR — `scripts/move-card.sh` enforces it |
 | `in-progress.md` | `backlog.md` | User explicitly defers (rare) |
 | Any | Edit `done.md` | **FORBIDDEN** — create `Supersedes:` successor instead |
 | `done.md` (>40 entries) | `done-archive-YYYYHn.md` | Bulk move of oldest entries only. NOT an edit — see [`docs/archiving.md`](archiving.md) |
+
+## Closing
+
+Closing is mandatory and travels by PR (FEAT-011): `move-card.sh` refuses to move to `done` on the default branch of `origin` (or a detached HEAD) and without a `Docs:` field. Move the card on a branch (the code PR's own branch, or a separate one such as `chore/cierre-<id>`) and merge it by PR. Until that merge lands on `origin/<default>`, session start lists the card under "Cierres pendientes". Repos without an `origin` remote are exempt (no PR possible).
 
 ## Examples
 
@@ -90,6 +95,7 @@ The `Branch:` field declares the git branch that carries this feature's commits.
     - **Branch**: feat/feat-007-jwt-authentication
     - **Verification**: playwright
     - **Verified**: 2025-11-15
+    - **Docs**: docs/auth.md
 
     ### Subtasks
     - [x] FEAT-007.1: Login form UI

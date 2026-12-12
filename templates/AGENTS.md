@@ -29,6 +29,7 @@ This project uses **Superpowers** + **slate**.
 8. Capture ideas into `docs/slate/ideas/inbox.md` immediately when raised; don't categorize until `/ideas-triage` runs.
 9. Never read `done.md`/`fixed.md` whole to compute the next ID — use the bounded `grep` from the slate skills.
 10. When `done.md`/`fixed.md`/`history.md` pass ~40 entries, bulk-move the oldest into `*-archive-YYYYHn.md` (see the plugin's `docs/archiving.md`). A bulk move of intact entries is not an edit.
+11. Closing a card is mandatory and travels by PR: `move-card.sh` moves to done/fixed only on a non-default branch and with `Docs:` set. Session start lists finished-but-unclosed cards as "Cierres pendientes" until the PR lands on `origin/<default>`.
 
 ## Project-specific
 
