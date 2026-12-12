@@ -31,10 +31,14 @@ Move cards with `bash <abs-path>/scripts/move-card.sh <FEAT-ID> backlog|in-progr
 | From | To | Condition |
 |---|---|---|
 | backlog.md | in-progress.md | Work is starting now. Soft recommendation: only one feature in-progress at a time. |
-| in-progress.md | done.md | ALL subtasks `[x]` (or `[-]` moved `→ FEAT-YYY` / `(descartada: <motivo>)`) AND `Verified: <date>` set. Verification before moving is recommended. |
+| in-progress.md | done.md | ALL subtasks `[x]` (or `[-]` moved `→ FEAT-YYY` / `(descartada: <motivo>)`) AND `Verified: <date>` AND `Docs:` set, on a branch (never the default one) merged by PR. |
 | in-progress.md | backlog.md | User explicitly defers it. |
 | backlog.md | done.md | FORBIDDEN. Route through `in-progress.md`. |
 | any | edit done.md | FORBIDDEN. Create a successor with `Supersedes: FEAT-XXX`. |
+
+## Closing is mandatory
+
+Closing is mandatory and travels by PR (FEAT-011): `move-card.sh` refuses to move to `done` on the default branch of `origin` (or a detached HEAD) and without a `Docs:` field. Move the card on a branch (the code PR's own branch, or a separate one such as `chore/cierre-<id>`) and merge it by PR. Until that merge lands on `origin/<default>`, session start lists the card under "Cierres pendientes". Repos without an `origin` remote are exempt (no PR possible).
 
 ## ID assignment
 

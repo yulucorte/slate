@@ -33,6 +33,7 @@ cat > "$F/in-progress.md" <<'X'
 - **Created**: 2026-01-01
 - **Updated**: 2026-01-01
 - **Verified**: 2026-10-18
+- **Docs**: ninguna
 
 ### Subtasks
 - [x] FEAT-003.1: hecha
@@ -50,7 +51,7 @@ cat > "$F/in-progress.md" <<'X'
 - [-] FEAT-004.2: sin motivo
 X
 printf '# Done\n\n## FEAT-005: cinco\n- **Status**: done\n' > "$F/done.md"
-printf '# Open\n\n## BUG-001: b1\n- **Status**: open\n- **Fix**: none\n- **Commit**: none\n\n## BUG-002: b2\n- **Status**: open\n- **Fix**: arreglado\n- **Commit**: abc1234\n- **Fixed**: 2026-10-18\n' > "$B/open.md"
+printf '# Open\n\n## BUG-001: b1\n- **Status**: open\n- **Fix**: none\n- **Commit**: none\n\n## BUG-002: b2\n- **Status**: open\n- **Fix**: arreglado\n- **Commit**: abc1234\n- **Fixed**: 2026-10-18\n- **Docs**: README.md\n\n## BUG-003: b3\n- **Status**: open\n- **Fix**: x\n- **Commit**: abc\n- **Fixed**: 2026-10-18\n' > "$B/open.md"
 printf '# Fixed\n' > "$B/fixed.md"
 
 mv_() { (cd "$R" && bash "$SCRIPT" "$@" 2>"$TMP/err" </dev/null); }
@@ -107,6 +108,29 @@ mv_ FEAT-002 >/dev/null; [ $? -eq 2 ] && pass "sin destino -> exit 2" || fail "u
 mv_ FEAT-002 fixed >/dev/null; [ $? -eq 2 ] && pass "destino invalido para FEAT -> exit 2" || fail "destino invalido"
 OUT=$(mv_ FEAT-006 in-progress)
 [ "$OUT" = "FEAT-006: backlog.md -> in-progress.md" ] && pass "salida de una linea" || fail "salida: '$OUT'"
+
+# 9. FEAT-011: cierre exige Docs
+S0=$(snap); mv_ BUG-003 fixed >/dev/null; rc=$?
+[ $rc -eq 1 ] && [ "$S0" = "$(snap)" ] && grep -q "Docs" "$TMP/err" && pass "cierre sin Docs rechazado" || fail "sin Docs (rc=$rc)"
+printf -- '- **Docs**: ninguna\n' >> "$B/open.md"
+
+# 10. FEAT-011: con origin, no se cierra en la rama por defecto ni en HEAD desacoplado
+git -C "$R" remote add origin "$TMP/nada.git"
+S0=$(snap); mv_ BUG-003 fixed >/dev/null; rc=$?
+[ $rc -eq 1 ] && [ "$S0" = "$(snap)" ] && grep -q "rama de cierre" "$TMP/err" && pass "cierre en main rechazado" || fail "cierre en main (rc=$rc)"
+git -C "$R" symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/trunk
+git -C "$R" checkout -q -b trunk
+S0=$(snap); mv_ BUG-003 fixed >/dev/null; rc=$?
+[ $rc -eq 1 ] && [ "$S0" = "$(snap)" ] && pass "cierre en la rama por defecto de origin/HEAD rechazado" || fail "origin/HEAD (rc=$rc)"
+git -C "$R" -c user.email=t@t -c user.name=t commit -q --allow-empty -m x
+git -C "$R" checkout -q --detach
+S0=$(snap); mv_ BUG-003 fixed >/dev/null; rc=$?
+[ $rc -eq 1 ] && [ "$S0" = "$(snap)" ] && pass "cierre en HEAD desacoplado rechazado" || fail "detached (rc=$rc)"
+git -C "$R" checkout -q -b chore/cierre-bug-003
+mv_ BUG-003 fixed >/dev/null; rc=$?
+[ $rc -eq 0 ] && has "$B/fixed.md" "## BUG-003: b3" && pass "cierre en rama de cierre permitido" || fail "rama de cierre (rc=$rc)"
+mv_ FEAT-006 backlog >/dev/null; rc=$?
+[ $rc -eq 0 ] && pass "mover a backlog no exige rama de cierre" || fail "backlog (rc=$rc)"
 
 echo
 if [ "$FAILED" -eq 0 ]; then echo "All move-card tests passed."; exit 0; fi

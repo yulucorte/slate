@@ -26,6 +26,7 @@ This project uses **Superpowers** + **slate**.
 6. A bug moves to `docs/slate/bugs/fixed.md` only when `Fix`, `Commit`, and `Fixed: <date>` are all set.
 7. Never edit `docs/slate/bugs/fixed.md` or `docs/slate/ideas/triaged.md`. Bugs don't reopen — file a new `BUG-XXX`. Ideas triage decisions are permanent — re-triage produces new log lines, not edits.
 8. Capture ideas into `docs/slate/ideas/inbox.md` immediately when raised; don't categorize until `/ideas-triage` runs.
+9. Closing a card is mandatory and travels by PR: `move-card.sh` moves to done/fixed only on a non-default branch and with `Docs:` set. Session start lists finished-but-unclosed cards as "Cierres pendientes" until the PR lands on `origin/<default>`.
 
 ## Project-specific
 

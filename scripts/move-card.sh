@@ -11,7 +11,8 @@
 # Reglas: backlog -> done prohibido (pasar por in-progress); done.md / fixed.md
 # son inmutables; a done exige subtareas [x] (o [-] con "-> FEAT-YYY" /
 # "(descartada: motivo)") y Verified con fecha; a fixed exige Fix, Commit y
-# Fixed no vacios ni "none".
+# Fixed no vacios ni "none". FEAT-011: a done/fixed exige "Docs" y una rama que no
+# sea la por defecto de origin (el cierre viaja por PR).
 set -uo pipefail
 
 [ $# -eq 2 ] || { echo "move-card: uso: move-card.sh <ID> <destino>" >&2; exit 2; }
@@ -19,7 +20,7 @@ set -uo pipefail
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
 
 MC_ROOT="$ROOT" python3 - "$1" "$2" <<'PY'
-import os, re, sys, datetime
+import os, re, sys, datetime, subprocess
 
 card_id, dest = sys.argv[1], sys.argv[2]
 root = os.environ["MC_ROOT"]
@@ -122,6 +123,23 @@ if prefix == "BUG" and dest == "fixed":
         v = field(label)
         if not v or v.lower() == "none":
             die("falta '%s' (vacio o 'none')" % label)
+
+# FEAT-011: el cierre es obligatorio y viaja por PR.
+if dest == frozen:
+    if not field("Docs"):
+        die("falta '- **Docs**: <documentos tocados> | ninguna' (el cierre dice que documentacion cambio)")
+
+    def git(*a):
+        r = subprocess.run(["git", "-C", root] + list(a), capture_output=True, text=True)
+        return r.stdout.strip() if r.returncode == 0 else None
+
+    if git("remote", "get-url", "origin") is not None:  # sin origin no hay PR posible
+        branch = git("symbolic-ref", "--short", "-q", "HEAD")
+        head = git("symbolic-ref", "--short", "-q", "refs/remotes/origin/HEAD")
+        defaults = {head.split("/", 1)[1]} if head else {"main", "master"}
+        if not branch or branch in defaults:
+            die("el cierre no se hace en %s: crea una rama de cierre (p. ej. chore/cierre-%s), "
+                "mueve la tarjeta alli y subela por PR" % (branch or "HEAD desacoplado", card_id.lower()))
 
 
 def set_field(label, value, insert=True):

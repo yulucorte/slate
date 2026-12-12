@@ -115,6 +115,41 @@ if [ -f "$STATE/bugs/open.md" ]; then
   [ "${BUG_COUNT:-0}" -gt 0 ] 2>/dev/null && BUGS_LINE="## Bugs abiertos: ${BUG_COUNT} (${BUG_IDS})"
 fi
 
+# FEAT-011: terminado pero sin cerrar = deuda visible en cada sesion. Se lee de
+# origin/<default> (git show, sin fetch ni red): un cierre hecho en una rama
+# sigue pendiente hasta que se mergea, y un main local atrasado no da falsos
+# pendientes. Sin origin, el arbol local.
+# ponytail: sin fetch, origin/<default> puede ir atrasado; un pull/fetch lo corrige.
+PENDING_LINE=$(SS_ROOT="$PROJECT_ROOT" python3 - <<'PY' 2>/dev/null || true
+import os, re, subprocess
+root = os.environ["SS_ROOT"]
+def git(*a):
+    r = subprocess.run(["git", "-C", root] + list(a), capture_output=True, text=True)
+    return r.stdout if r.returncode == 0 else None
+ref = (git("symbolic-ref", "--short", "-q", "refs/remotes/origin/HEAD") or "").strip()
+if not ref and git("rev-parse", "-q", "--verify", "refs/remotes/origin/main"):
+    ref = "origin/main"
+def read(rel):
+    if ref:
+        return git("show", "%s:%s" % (ref, rel)) or ""
+    try:
+        return open(os.path.join(root, rel), encoding="utf-8").read()
+    except OSError:
+        return ""
+ids = []
+for b in re.split(r"^(?=## FEAT-\d+:)", read("docs/slate/features/in-progress.md"), flags=re.M)[1:]:
+    subs = re.findall(r"^\s*- \[(.)\](.*)$", b, re.M)
+    if subs and all(m == "x" or (m == "-" and re.search(r"(→|->)\s*FEAT-\d+|\(descartada:", t)) for m, t in subs):
+        ids.append(b.split(":", 1)[0][3:])
+for b in re.split(r"^(?=## BUG-\d+:)", read("docs/slate/bugs/open.md"), flags=re.M)[1:]:
+    f = dict(re.findall(r"^- \*\*(Fix|Commit)\*\*:[ \t]*(.*)$", b, re.M))
+    if all(f.get(k, "").strip() and f[k].strip().lower() != "none" for k in ("Fix", "Commit")):
+        ids.append(b.split(":", 1)[0][3:])
+if ids:
+    print("## Cierres pendientes: %d (%s) — cierra con move-card.sh en una rama + PR (obligatorio)" % (len(ids), ",".join(ids)))
+PY
+)
+
 # The ideas inbox is a DEPOSIT, not a queue. Nagging "run /ideas-triage" every
 # single session trains the reader to skip that whole region of the startup
 # message — measured: 28 ideas, 0 triages, the line ignored 28 times. Surface it
@@ -206,6 +241,8 @@ ${INPROGRESS_INDEX}
 $(history_blocks 1 1)"
     [ -n "$BUGS_LINE" ] && CONTEXT="${CONTEXT}
 ${BUGS_LINE}"
+    [ -n "$PENDING_LINE" ] && CONTEXT="${CONTEXT}
+${PENDING_LINE}"
     [ -n "$IDEAS_LINE" ] && CONTEXT="${CONTEXT}
 ${IDEAS_LINE}"
     [ -n "$HISTORY_COUNT_LINE" ] && CONTEXT="${CONTEXT}
@@ -241,6 +278,8 @@ ${CURRENT_WORK}
 $(history_blocks 2 2)"
     [ -n "$BUGS_LINE" ] && CONTEXT="${CONTEXT}
 ${BUGS_LINE}"
+    [ -n "$PENDING_LINE" ] && CONTEXT="${CONTEXT}
+${PENDING_LINE}"
     [ -n "$IDEAS_LINE" ] && CONTEXT="${CONTEXT}
 ${IDEAS_LINE}"
     [ -n "$HISTORY_COUNT_LINE" ] && CONTEXT="${CONTEXT}

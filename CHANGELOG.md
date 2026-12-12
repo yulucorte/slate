@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.11.0 — 2026-12-11
+
+### Nuevo
+
+- **FEAT-011** — Cerrar una tarjeta es obligatorio y viaja por PR (pedido de
+  Felipe tras ver que phlou-app ya cerraba a mano con un PR aparte: #907 código
+  → #908 `chore/cierre-bug-276`). `move-card.sh` ya no mueve a `done`/`fixed`
+  en la rama por defecto de `origin` ni con HEAD desacoplado, y exige el campo
+  `Docs:` (documentos tocados o `ninguna`). El arranque de sesión lista
+  "Cierres pendientes": FEAT en progreso con todas las subtareas cerradas y BUG
+  abiertos con `Fix`/`Commit`, leídos de `origin/<default>` (sin fetch), así que
+  un cierre en una rama sigue pendiente hasta que su PR se mergea. Repos sin
+  `origin` quedan exentos. Solo aplica a cierres nuevos: nada de retrofit.
+
 ## 1.10.2 — 2026-11-13
 
 ### Corregido
