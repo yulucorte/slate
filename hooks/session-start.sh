@@ -124,24 +124,33 @@ PENDING_LINE=$(SS_ROOT="$PROJECT_ROOT" python3 - <<'PY' 2>/dev/null || true
 import os, re, subprocess
 root = os.environ["SS_ROOT"]
 def git(*a):
-    r = subprocess.run(["git", "-C", root] + list(a), capture_output=True, text=True)
+    try:
+        r = subprocess.run(["git", "-C", root] + list(a), capture_output=True, text=True)
+    except OSError:  # sin git: arbol local
+        return None
     return r.stdout if r.returncode == 0 else None
-ref = (git("symbolic-ref", "--short", "-q", "refs/remotes/origin/HEAD") or "").strip()
-if not ref and git("rev-parse", "-q", "--verify", "refs/remotes/origin/main"):
-    ref = "origin/main"
+# Primera que exista de verdad: origin/HEAD puede apuntar a una rama borrada.
+ref = ""
+for cand in ((git("symbolic-ref", "--short", "-q", "refs/remotes/origin/HEAD") or "").strip(),
+             "origin/main", "origin/master"):
+    if cand and git("rev-parse", "-q", "--verify", cand + "^{commit}"):
+        ref = cand
+        break
 def read(rel):
-    if ref:
-        return git("show", "%s:%s" % (ref, rel)) or ""
+    if ref:  # './' = relativo a PROJECT_ROOT (monorepo), no a la raiz del repo
+        return git("show", "%s:./%s" % (ref, rel)) or ""
     try:
         return open(os.path.join(root, rel), encoding="utf-8").read()
     except OSError:
         return ""
+def cards(text, prefix):  # un bloque termina en cualquier '## ', como en move-card.sh
+    return [b for b in re.split(r"^(?=## )", text, flags=re.M) if re.match(r"## %s-\d+:" % prefix, b)]
 ids = []
-for b in re.split(r"^(?=## FEAT-\d+:)", read("docs/slate/features/in-progress.md"), flags=re.M)[1:]:
+for b in cards(read("docs/slate/features/in-progress.md"), "FEAT"):
     subs = re.findall(r"^\s*- \[(.)\](.*)$", b, re.M)
     if subs and all(m == "x" or (m == "-" and re.search(r"(→|->)\s*FEAT-\d+|\(descartada:", t)) for m, t in subs):
         ids.append(b.split(":", 1)[0][3:])
-for b in re.split(r"^(?=## BUG-\d+:)", read("docs/slate/bugs/open.md"), flags=re.M)[1:]:
+for b in cards(read("docs/slate/bugs/open.md"), "BUG"):
     f = dict(re.findall(r"^- \*\*(Fix|Commit)\*\*:[ \t]*(.*)$", b, re.M))
     if all(f.get(k, "").strip() and f[k].strip().lower() != "none" for k in ("Fix", "Commit")):
         ids.append(b.split(":", 1)[0][3:])

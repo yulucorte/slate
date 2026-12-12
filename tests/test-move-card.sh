@@ -123,6 +123,10 @@ git -C "$R" checkout -q -b trunk
 S0=$(snap); mv_ BUG-003 fixed >/dev/null; rc=$?
 [ $rc -eq 1 ] && [ "$S0" = "$(snap)" ] && pass "cierre en la rama por defecto de origin/HEAD rechazado" || fail "origin/HEAD (rc=$rc)"
 git -C "$R" -c user.email=t@t -c user.name=t commit -q --allow-empty -m x
+git -C "$R" checkout -q -b main
+git -C "$R" symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/master
+S0=$(snap); mv_ BUG-003 fixed >/dev/null; rc=$?
+[ $rc -eq 1 ] && [ "$S0" = "$(snap)" ] && pass "origin/HEAD viejo (master) no habilita cerrar en main" || fail "origin/HEAD viejo (rc=$rc)"
 git -C "$R" checkout -q --detach
 S0=$(snap); mv_ BUG-003 fixed >/dev/null; rc=$?
 [ $rc -eq 1 ] && [ "$S0" = "$(snap)" ] && pass "cierre en HEAD desacoplado rechazado" || fail "detached (rc=$rc)"

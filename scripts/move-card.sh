@@ -130,13 +130,17 @@ if dest == frozen:
         die("falta '- **Docs**: <documentos tocados> | ninguna' (el cierre dice que documentacion cambio)")
 
     def git(*a):
-        r = subprocess.run(["git", "-C", root] + list(a), capture_output=True, text=True)
+        try:
+            r = subprocess.run(["git", "-C", root] + list(a), capture_output=True, text=True)
+        except OSError:  # sin git instalado: no hay PR posible
+            return None
         return r.stdout.strip() if r.returncode == 0 else None
 
     if git("remote", "get-url", "origin") is not None:  # sin origin no hay PR posible
         branch = git("symbolic-ref", "--short", "-q", "HEAD")
         head = git("symbolic-ref", "--short", "-q", "refs/remotes/origin/HEAD")
-        defaults = {head.split("/", 1)[1]} if head else {"main", "master"}
+        # main/master siempre: origin/HEAD queda viejo tras renombrar la rama por defecto
+        defaults = {"main", "master"} | ({head.split("/", 1)[1]} if head else set())
         if not branch or branch in defaults:
             die("el cierre no se hace en %s: crea una rama de cierre (p. ej. chore/cierre-%s), "
                 "mueve la tarjeta alli y subela por PR" % (branch or "HEAD desacoplado", card_id.lower()))

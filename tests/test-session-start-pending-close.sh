@@ -68,6 +68,17 @@ OUT=$(ctx)
 echo "$OUT" | grep -q "Cierres pendientes: 2 (FEAT-001,BUG-001)" \
   && pass "cierre en rama sigue pendiente hasta el merge" || fail "rama: $OUT"
 
+# 2b. origin/HEAD colgando (rama borrada): cae a origin/main, no oculta pendientes
+git -C "$R" symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/borrada
+OUT=$(ctx)
+echo "$OUT" | grep -q "Cierres pendientes: 2 (FEAT-001,BUG-001)" \
+  && pass "origin/HEAD colgando cae a origin/main" || fail "colgando: $OUT"
+git -C "$R" symbolic-ref -d refs/remotes/origin/HEAD
+OUT=$(ctx)
+echo "$OUT" | grep -q "Cierres pendientes: 2 (FEAT-001,BUG-001)" \
+  && pass "sin origin/HEAD usa origin/main" || fail "sin HEAD: $OUT"
+git -C "$R" remote set-head origin main >/dev/null
+
 # 3. mergeado en origin: deja de estar pendiente
 $G commit -qam cierre && git -C "$R" push -q origin chore/cierre:main && git -C "$R" fetch -q origin
 OUT=$(ctx)
